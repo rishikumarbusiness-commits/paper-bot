@@ -1,0 +1,7 @@
+daily candle:16 Dec 2026 (closed 05:30 IST next day) · already processed, report only
+== NEW PAPER TRADE (0)
+== CLOSED (0)
+== HOLDING (0)
+== TREND MAP: 0 up / 10 down · BTC: DOWN, ETH: DOWN, SOL: DOWN, BNB: DOWN, XRP: DOWN, ADA: DOWN, DOGE: DOWN, LINK: DOWN, AVAX: DOWN, LTC: DOWN
+== BTC above 200-day average (dip buys allowed): NO
+== PAPER ACCOUNT: equity Rs 10,000 (start Rs 10,000, +0.0%) · closed trades 0, win rate - · fees paid Rs 0

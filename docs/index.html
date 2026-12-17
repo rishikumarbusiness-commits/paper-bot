@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Bot · ₹10,000 नकली account</title>
+<style>
+  :root { --bg:#f7f6f2; --panel:#fff; --fg:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc; --ok:#1f7a4d; --bad:#b4362c; --accent:#2f5d9c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151513; --panel:#1f1f1c; --fg:#ecebe6; --muted:#9a9890; --line:#34332f; --ok:#5cc28d; --bad:#ec7a6f; --accent:#7aa7e6; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; display:flex; flex-direction:column; gap:16px; }
+  h1 { font: 400 28px/1.2 Georgia, "Noto Serif Devanagari", serif; margin:0; }
+  h2 { font-size:16px; margin:0 0 10px; font-weight:600; }
+  .lead, .note { color:var(--muted); margin:4px 0 0; }
+  .note { font-size:13px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .lbl { font-size:12px; color:var(--muted); }
+  .big { font: 400 26px/1.2 Georgia, serif; font-variant-numeric: tabular-nums; margin-top:4px; }
+  .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+  .good { color:var(--ok); } .bad { color:var(--bad); }
+  .chart { position:relative; min-height:220px; }
+  .chart svg text { fill:var(--muted); font-size:11px; }
+  .tip { position:absolute; top:0; pointer-events:none; background:var(--panel); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.15); border-radius:6px; padding:4px 8px; font-size:12px; white-space:nowrap; display:none; }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  .num { text-align:right; }
+  .empty { color:var(--muted); }
+  pre { white-space:pre-wrap; font-size:12px; color:var(--muted); margin:0; }
+  details summary { cursor:pointer; font-weight:600; }
+  details li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Paper Bot · ₹10,000 नकली account</h1>
+    <p class="lead">अभी account <b id="lead-eq">—</b> पर है, यानी शुरुआत से <b id="lead-ret">—</b>. यह असली पैसा नहीं है — सिर्फ़ सीखने और system परखने के लिए। आख़िरी update: <span id="updated">—</span></p>
+  </header>
+
+  <section class="cards">
+    <div class="card"><div class="lbl">Account (आज)</div><div class="big" id="k-eq">—</div><div class="sub">शुरुआत ₹10,000</div></div>
+    <div class="card"><div class="lbl">कुल फ़ायदा / नुकसान</div><div class="big" id="k-ret">—</div><div class="sub">शुरुआत से अब तक</div></div>
+    <div class="card"><div class="lbl">बंद trades</div><div class="big" id="k-tr">—</div><div class="sub">जीत: <span id="k-win">—</span></div></div>
+    <div class="card"><div class="lbl">अभी खुले trades</div><div class="big" id="k-open">—</div><div class="sub">खुला फ़ायदा: <span id="k-upnl">—</span></div></div>
+  </section>
+
+  <section class="card"><h2>Account रोज़ कैसे बदला</h2><div class="chart" id="eqchart"></div></section>
+
+  <section class="card">
+    <h2>अभी खुले trades</h2>
+    <div class="wrap"><table><thead><tr><th>Coin</th><th>तरीका</th><th>Side</th><th>कब लिया</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">अभी</th><th class="num">Position ₹</th><th class="num">फ़ायदा ₹</th></tr></thead><tbody id="open"></tbody></table></div>
+    <p class="empty" id="open-empty" hidden>अभी कोई trade खुला नहीं है — bot अगले signal का इंतज़ार कर रहा है।</p>
+  </section>
+
+  <section class="card">
+    <h2>बंद हुए trades</h2>
+    <div class="wrap"><table><thead><tr><th>Coin</th><th>तरीका</th><th>Side</th><th>लिया</th><th>बंद</th><th>क्यों बंद</th><th class="num">%</th><th class="num">₹</th></tr></thead><tbody id="closed"></tbody></table></div>
+    <p class="empty" id="closed-empty" hidden>अभी कोई trade बंद नहीं हुआ।</p>
+  </section>
+
+  <section class="card">
+    <h2>आज की bot report</h2>
+    <pre id="report">—</pre>
+  </section>
+
+  <section class="card">
+    <h2>टेस्ट: अगर bot पिछले 130 दिन चलता</h2>
+    <p class="note">यही नियम 17 Dec 2026 से पहले के 130 दिनों के असली दामों पर चलाकर देखे गए। ₹10,000 से account <b id="rp-end">—</b> पर पहुँचा (<b id="rp-ret">—</b>), <b id="rp-n">—</b> trades बंद हुए, जीत <b id="rp-win">—</b>. यह पुराने data पर टेस्ट है, असली नतीजा अलग हो सकता है।</p>
+    <div class="chart" id="rpchart"></div>
+  </section>
+
+  <details>
+    <summary>Bot के नियम</summary>
+    <ul>
+      <li><b>TREND buy (मुख्य):</b> daily EMA 20, EMA 50 को ऊपर काटे तो buy। Stop = 2 × ATR नीचे। EMA 20 नीचे आए या stop लगे तो बाहर। Risk: account का 1%।</li>
+      <li><b>TREND short (कमज़ोर):</b> EMA 20 नीचे काटे तो short। Stop 2 × ATR ऊपर। Risk: 0.5%।</li>
+      <li><b>RSI-2 dip:</b> coin uptrend में और BTC अपने 200-दिन average के ऊपर हो, तब RSI-2 10 से नीचे जाए तो buy; 5-दिन average के ऊपर close पर बेचें। Position: account का 4%, stop नहीं।</li>
+      <li>एक दिन में ज़्यादा से ज़्यादा 2 नए trades, कोई leverage नहीं, fees 0.07% हर तरफ़।</li>
+      <li>Coins: BTC, ETH, SOL, BNB, XRP, ADA, DOGE, LINK, AVAX, LTC। GitHub पर हर सुबह ~9 बजे अपने आप चलता है।</li>
+    </ul>
+  </details>
+  <p class="note">सिर्फ़ जानकारी, गारंटी नहीं।</p>
+</main>
+
+<script>
+const START = 10000;
+const $ = (id) => document.getElementById(id);
+const fmt0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const rs = (v) => (v < 0 ? '−' : '') + '₹' + fmt0.format(Math.abs(v));
+const signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
+const srs = (v) => signed(v, (x) => '₹' + fmt0.format(x));
+const pct = (v) => signed(v, (x) => x.toFixed(1) + '%');
+const color = (el, v) => { el.classList.remove('good', 'bad'); if (v > 0) el.classList.add('good'); if (v < 0) el.classList.add('bad'); };
+const px = (v) => { v = +v; return !isFinite(v) ? '—' : v >= 10 ? v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v >= 0.1 ? v.toFixed(4) : v.toFixed(5); };
+const MON = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
+const parseDay = (s) => { const [d, m, y] = s.split(' '); return Date.UTC(+y, MON[m], +d); };
+const dayLabel = (t) => { const d = new Date(t); return d.getUTCDate() + ' ' + Object.keys(MON)[d.getUTCMonth()]; };
+const conceptName = { TREND: 'Trend buy', SHORT: 'Trend short', RSI2: 'RSI-2 dip' };
+const reasonName = { 'STOP': 'Stop लगा', 'TREND EXIT': 'Trend मुड़ा', 'ABOVE 5-DAY AVG': '5-दिन avg के ऊपर' };
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/); const head = lines.shift().split(',');
+  return lines.filter(Boolean).map((l) => { const c = l.split(','); return Object.fromEntries(head.map((h, i) => [h, c[i] ?? ''])); });
+}
+async function load(name) {
+  const r = await fetch('data/' + name + '?t=' + Date.now()); if (!r.ok) throw new Error(name + ' ' + r.status);
+  return name.endsWith('.csv') ? parseCSV(await r.text()) : r.text();
+}
+
+function chart(el, rows) {
+  el.replaceChildren();
+  if (!rows.length) { el.textContent = 'अभी data नहीं है।'; return; }
+  const draw = () => {
+    el.replaceChildren();
+    const W = el.clientWidth || 600, H = 220, mt = 10, mb = 24, mr = 30;
+    const vals = rows.map((r) => r.v);
+    let lo = Math.min(...vals, START), hi = Math.max(...vals, START); const pad = Math.max((hi - lo) * 0.1, 100); lo -= pad; hi += pad;
+    const ticks = 5, step = (hi - lo) / ticks;
+    const labels = Array.from({ length: ticks + 1 }, (_, i) => lo + i * step);
+    const ml = 14 + Math.max(...labels.map((v) => rs(Math.round(v)).length)) * 6.5;
+    const t0 = rows[0].d, t1 = rows.length > 1 ? rows[rows.length - 1].d : t0 + 86400000;
+    const x = (t) => ml + (rows.length > 1 ? (t - t0) / (t1 - t0) : 0.5) * (W - ml - mr);
+    const y = (v) => H - mb - (v - lo) / (hi - lo) * (H - mt - mb);
+    const ns = 'http://www.w3.org/2000/svg'; const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = mk('svg', { width: W, height: H, role: 'img', 'aria-label': 'Account value per day in rupees' });
+    for (const v of labels) {
+      svg.append(mk('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), stroke: 'var(--line)' }));
+      const t = mk('text', { x: ml - 6, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = rs(Math.round(v)); svg.append(t);
+    }
+    svg.append(mk('line', { x1: ml, x2: W - mr, y1: y(START), y2: y(START), stroke: 'var(--muted)', 'stroke-dasharray': '4 3' }));
+    const nx = Math.max(2, Math.min(rows.length, Math.floor((W - ml - mr) / 80)));
+    for (let i = 0; i < nx; i++) {
+      const r = rows[Math.round(i * (rows.length - 1) / Math.max(1, nx - 1))];
+      const t = mk('text', { x: x(r.d), y: H - 6, 'text-anchor': 'middle' }); t.textContent = dayLabel(r.d); svg.append(t);
+    }
+    svg.append(mk('path', { d: rows.map((r, i) => (i ? 'L' : 'M') + x(r.d) + ',' + y(r.v)).join(''), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 }));
+    const dot = mk('circle', { r: 4, fill: 'var(--accent)', style: rows.length === 1 ? '' : 'display:none', cx: x(rows[0].d), cy: y(rows[0].v) }); svg.append(dot);
+    const tip = document.createElement('div'); tip.className = 'tip';
+    const hit = mk('rect', { x: ml, y: 0, width: W - ml - mr, height: H, fill: 'transparent' });
+    const show = (cx) => {
+      let best = rows[0]; for (const r of rows) if (Math.abs(x(r.d) - cx) < Math.abs(x(best.d) - cx)) best = r;
+      dot.setAttribute('cx', x(best.d)); dot.setAttribute('cy', y(best.v)); dot.style.display = '';
+      tip.textContent = dayLabel(best.d) + ' · ' + rs(best.v) + ' · खुले trades ' + best.open; tip.style.display = 'block';
+      tip.style.left = Math.min(W - tip.offsetWidth, Math.max(0, x(best.d) - tip.offsetWidth / 2)) + 'px';
+    };
+    hit.addEventListener('pointermove', (e) => show(e.offsetX));
+    hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (rows.length > 1) dot.style.display = 'none'; });
+    svg.append(hit); el.append(svg, tip);
+  };
+  draw(); new ResizeObserver(() => draw()).observe(el);
+}
+
+function fill(tbody, rows, cols) {
+  tbody.replaceChildren();
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    for (const [k, f, num, colorIt] of cols) {
+      const td = document.createElement('td'); td.textContent = f ? f(r[k], r) : r[k]; if (num) td.className = 'num'; if (colorIt) color(td, +r[k]); tr.append(td);
+    }
+    tbody.append(tr);
+  }
+}
+
+const eqRows = (rows) => rows.map((r) => ({ d: parseDay(r.day), v: +r.equity_rs, open: r.open_positions })).filter((r) => isFinite(r.d));
+
+(async () => {
+  try {
+    const [equity, trades, positions] = await Promise.all(['paper_equity.csv', 'trend_trades.csv', 'paper_positions.csv'].map(load));
+    const last = equity.length ? +equity[equity.length - 1].equity_rs : START, ret = (last / START - 1) * 100;
+    const wins = trades.filter((t) => +t.pnl_rs > 0).length, upnl = positions.reduce((a, p) => a + (+p.open_pnl_rs || 0), 0);
+    $('lead-eq').textContent = $('k-eq').textContent = rs(last);
+    for (const id of ['lead-ret', 'k-ret']) { $(id).textContent = pct(ret); color($(id), ret); }
+    $('k-tr').textContent = trades.length; $('k-win').textContent = trades.length ? Math.round(wins / trades.length * 100) + '%' : '—';
+    $('k-open').textContent = positions.length; $('k-upnl').textContent = srs(upnl); color($('k-upnl'), upnl);
+    $('updated').textContent = equity.length ? equity[equity.length - 1].day + ' की candle' : '—';
+    chart($('eqchart'), eqRows(equity));
+    fill($('open'), positions, [['coin'], ['concept', (v) => conceptName[v] ?? v], ['side'], ['entry_day'], ['entry', px, 1], ['stop', (v) => v ? px(v) : 'नहीं', 1],
+      ['last_price', px, 1], ['position_rs', (v) => rs(+v), 1], ['open_pnl_rs', (v) => srs(+v), 1, 1]]);
+    $('open-empty').hidden = positions.length > 0;
+    fill($('closed'), trades.slice().reverse(), [['coin'], ['concept', (v) => conceptName[v] ?? v], ['side'], ['entry_day'], ['exit_day'], ['reason', (v) => reasonName[v] ?? v],
+      ['result_pct', (v) => pct(+v), 1, 1], ['pnl_rs', (v) => srs(+v), 1, 1]]);
+    $('closed-empty').hidden = trades.length > 0;
+  } catch (e) { $('lead-eq').textContent = 'data load नहीं हुआ'; }
+  try { $('report').textContent = await load('latest.txt'); } catch (e) { $('report').textContent = 'अभी कोई report नहीं।'; }
+  try {
+    const [re, rt] = await Promise.all(['replay_equity.csv', 'replay_trades.csv'].map(load));
+    const end = re.length ? +re[re.length - 1].equity_rs : START, w = rt.filter((t) => +t.pnl_rs > 0).length;
+    $('rp-end').textContent = rs(end); $('rp-ret').textContent = pct((end / START - 1) * 100); color($('rp-ret'), end - START);
+    $('rp-n').textContent = rt.length; $('rp-win').textContent = rt.length ? Math.round(w / rt.length * 100) + '%' : '—';
+    chart($('rpchart'), eqRows(re));
+  } catch (e) { $('rpchart').textContent = 'टेस्ट data load नहीं हुआ।'; }
+})();
+</script>
+</body>
+</html>

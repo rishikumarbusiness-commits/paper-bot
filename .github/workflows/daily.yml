@@ -1,0 +1,41 @@
+name: Daily paper bot
+
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 03:30 UTC = 09:00 IST, after the daily candle closes at 05:30 IST
+  workflow_dispatch: {}     # "Run workflow" button for a manual run
+
+permissions:
+  contents: write   # commit the updated paper account
+  issues: write     # open an issue (phone notification in the GitHub app) when a paper trade opens or closes
+
+concurrency:
+  group: paper-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the paper bot
+        run: |
+          python3 -I bot/trend_daily.py | tee docs/data/latest.txt
+
+      - name: Commit the new state
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then echo "nothing changed"; else git commit -m "Paper bot: $(date -u +%Y-%m-%d)" && git push; fi
+
+      - name: Alert on new or closed paper trades
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -qE '^== (NEW PAPER TRADE|CLOSED) \([1-9]' docs/data/latest.txt; then
+            gh issue create --title "Paper bot: नया trade / trade बंद ($(date -u +%d-%b-%Y))" --body-file docs/data/latest.txt
+          else
+            echo "no new or closed trades today"
+          fi
