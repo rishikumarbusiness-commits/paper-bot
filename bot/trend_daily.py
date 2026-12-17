@@ -1,6 +1,6 @@
 """Paper bot: daily checker for every concept that was profitable in our backtests (paper money only, no real orders).
 
-Daily Binance candles (close 05:30 IST), 10 coins. Backtests: concepts_bt.py, weekly_bt.py, STRATEGY-RESEARCH.md.
+Daily Binance candles (close 05:30 IST), 100 coins listed in coins.txt. Backtests: concepts_bt.py, weekly_bt.py, STRATEGY-RESEARCH.md.
 Paper account starts at Rs 10,000 (paper_account.json). Sizes follow the current equity:
 
   TREND  (main)   EMA20 crosses above EMA50 -> BUY. Stop entry - 2 x ATR14 (set once). Exit when EMA20 < EMA50 or stop.
@@ -23,7 +23,9 @@ D = os.environ.get('STATE_DIR', os.path.join(HERE, '..', 'docs', 'data'))
 POS_FILE, LOG_FILE = os.path.join(D, 'trend_positions.json'), os.path.join(D, 'trend_trades.csv')
 ACC_FILE, EQ_FILE = os.path.join(D, 'paper_account.json'), os.path.join(D, 'paper_equity.csv')
 DROP = int(os.environ.get('DROP_LAST', '0'))
-COINS = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOGE', 'LINK', 'AVAX', 'LTC']
+# coins.txt: the 100 most traded Binance USDT coins with 1+ year of daily data (no stablecoins / stock tokens), most traded first
+COINS = [c.strip() for c in open(os.path.join(HERE, 'coins.txt')) if c.strip()]
+MIN_DAYS = 60  # skip a coin with fewer candles than this (EMA 50 needs history)
 START_RS = 10000
 FEE = 0.0007
 MAX_NEW_PER_DAY = 2
@@ -94,8 +96,10 @@ if __name__ == '__main__':
     acc = load_json(ACC_FILE, dict(start=START_RS, realized=0.0, fees=0.0, last_candle=0, trades=0, wins=0))
     data = {}
     errors = []
-    for coin in COINS:
-        try: data[coin] = daily(coin)
+    for coin in COINS + sorted({k.split('|')[0] for k in pos} - set(COINS)):  # keep tracking open trades even if a coin leaves the list
+        try:
+            d_ = daily(coin)
+            if len(d_[3]) >= MIN_DAYS or any(k.startswith(coin + '|') for k in pos): data[coin] = d_
         except Exception as e: errors.append(f'{coin}: data error {e}')
     if 'BTC' not in data:
         raise SystemExit('BTC data missing: ' + '; '.join(errors))
@@ -111,6 +115,7 @@ if __name__ == '__main__':
         csv.writer(log).writerow(['coin', 'concept', 'side', 'entry_day', 'entry', 'stop', 'position_rs', 'exit_day', 'exit',
                                   'reason', 'result_pct', 'pnl_rs'])
     last = {}
+    rank = {c: i for i, c in enumerate(COINS)}
     for coin, (T, H, L, C) in data.items():
         f, s, A, R2 = ema(C, 20), ema(C, 50), atr(H, L, C), rsi(C, 2)
         s5 = sum(C[-5:]) / 5
@@ -140,11 +145,11 @@ if __name__ == '__main__':
                              (f' · stop {fmt(p["stop"])}' if p.get('stop') else ' · no stop') + f' · now {fmt(C[-1])} ({upnl:+,.0f} Rs)')
         if fresh:
             if up and not up_prev and coin + '|TREND' not in pos:
-                stop = C[-1] - 2 * A[-1]; cands.append((0, coin, 'TREND', 1, C[-1], stop, (C[-1] - stop) / C[-1], None))
+                stop = C[-1] - 2 * A[-1]; cands.append((0, rank.get(coin, 999), coin, 'TREND', 1, C[-1], stop, (C[-1] - stop) / C[-1], None))
             if not up and up_prev and coin + '|SHORT' not in pos:
-                stop = C[-1] + 2 * A[-1]; cands.append((1, coin, 'SHORT', -1, C[-1], stop, (stop - C[-1]) / C[-1], None))
+                stop = C[-1] + 2 * A[-1]; cands.append((1, rank.get(coin, 999), coin, 'SHORT', -1, C[-1], stop, (stop - C[-1]) / C[-1], None))
             if up and btc_ok and R2[-1] < 10 and coin + '|RSI2' not in pos:
-                cands.append((2, coin, 'RSI2', 1, C[-1], None, None, s5))
+                cands.append((2, rank.get(coin, 999), coin, 'RSI2', 1, C[-1], None, None, s5))
 
     def equity():
         unreal = sum((last[k.split('|')[0]] / p['entry'] - 1) * p['side'] * p['rs'] for k, p in pos.items() if k.split('|')[0] in last)
@@ -153,7 +158,7 @@ if __name__ == '__main__':
     skipped = []
     if fresh:
         eq = equity()
-        for n, (_, coin, concept, side, px, stop, dist, s5) in enumerate(sorted(cands)):
+        for n, (_, _r, coin, concept, side, px, stop, dist, s5) in enumerate(sorted(cands)):  # ties: most traded coin first
             if n >= MAX_NEW_PER_DAY:
                 skipped.append(f'{concept} {coin}'); continue
             if concept == 'TREND': size = 0.01 * eq / dist
