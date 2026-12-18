@@ -1,4 +1,4 @@
-daily candle:16 Dec 2026 (closed 05:30 IST next day) · already processed, report only
+daily candle:17 Dec 2026 (closed 05:30 IST next day)
 == NEW PAPER TRADE (0)
 == CLOSED (0)
 == HOLDING (0)
