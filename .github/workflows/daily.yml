@@ -3,7 +3,6 @@ name: Daily paper bot
 on:
   schedule:
     - cron: "30 3 * * *"   # 03:30 UTC = 09:00 IST, after the daily candle closes at 05:30 IST
-    - cron: "30 10 * * 1-5" # 10:30 UTC = 16:00 IST, after the NSE close (crypto part only reports)
   workflow_dispatch: {}     # "Run workflow" button for a manual run
 
 permissions:
@@ -24,13 +23,6 @@ jobs:
         run: |
           python3 -I bot/trend_daily.py | tee docs/data/latest.txt
 
-      - name: Track the hand-picked share orders
-        run: |
-          cut -d, -f1,8 docs/data/manual_trades.csv > /tmp/before.txt 2>/dev/null || true
-          python3 -I bot/manual_trades.py | tee -a docs/data/latest.txt
-          cut -d, -f1,8 docs/data/manual_trades.csv > /tmp/after.txt
-          if ! cmp -s /tmp/before.txt /tmp/after.txt; then echo "SHARES_CHANGED=1" >> "$GITHUB_ENV"; fi
-
       - name: Commit the new state
         run: |
           git config user.name "paper-bot"
@@ -42,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -qE '^== (NEW PAPER TRADE|CLOSED) \([1-9]' docs/data/latest.txt || [ "${SHARES_CHANGED:-0}" = 1 ]; then
+          if grep -qE '^== (NEW PAPER TRADE|CLOSED) \([1-9]' docs/data/latest.txt; then
             gh issue create --title "Paper bot: नया trade / trade बंद ($(date -u +%d-%b-%Y))" --body-file docs/data/latest.txt
           else
             echo "no new or closed trades today"

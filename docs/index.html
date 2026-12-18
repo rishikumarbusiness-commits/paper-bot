@@ -144,12 +144,6 @@
   </section>
 
   <section class="card fade">
-    <div class="card-head"><h2>Indian shares · paper orders</h2><span class="muted">₹1,000 risk · 2R target · NSE बंद होने के बाद update</span></div>
-    <div class="wrap"><table id="shares-t"><thead><tr><th>Share</th><th>हाल</th><th class="num">Qty</th><th class="num">Buy ऊपर</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Fill</th><th class="num">आख़िरी भाव</th><th class="num">फ़ायदा ₹</th></tr></thead><tbody id="shares"></tbody></table></div>
-    <div class="empty" id="shares-empty" hidden><span class="e-ic">📋</span><span>कोई share order नहीं।</span></div>
-  </section>
-
-  <section class="card fade">
     <div class="card-head"><h2>टेस्ट: अगर bot पिछले 130 दिन चलता</h2><span class="muted">पुराने दामों पर, असली नतीजा अलग हो सकता है</span></div>
     <div class="rp-stats">
       <div>आख़िर में<b id="rp-end">—</b></div>
@@ -316,14 +310,6 @@ const eqRows = (rows) => rows.map((r) => ({ d: parseDay(r.day), v: +r.equity_rs,
     if (f) { const t = $('btc-filter'); t.textContent = f[1] === 'YES' ? 'चालू ✓' : 'बंद'; t.classList.add(f[1] === 'YES' ? 'ok' : 'no'); }
     const fee = rep.match(/fees paid (Rs [\d,]+)/); if (fee) $('k-fees').textContent = 'fees ' + fee[1].replace('Rs ', '₹');
   } catch (e) { $('report').textContent = 'अभी कोई report नहीं।'; }
-  try {
-    const sh = await load('manual_trades.csv');
-    const stName = { PENDING: ['⏳ इंतज़ार', ''], OPEN: ['🟢 खुला', 'good'], CLOSED: ['✔ बंद', ''], EXPIRED: ['✖ रद्द', 'bad'] };
-    fill($('shares'), sh, [['symbol'], ['status', (v, r) => { const s = document.createElement('span'); const [t, c] = stName[v] ?? [v, '']; s.textContent = t + (r.reason ? ' · ' + (r.reason === 'TARGET' ? 'target' : 'stop') : ''); if (c) s.className = c; return s; }],
-      ['qty', null, 1], ['trigger', px, 1], ['stop', px, 1], ['target', px, 1], ['fill', (v) => v ? px(v) : '—', 1], ['last', (v) => v ? px(v) : '—', 1],
-      ['pnl_rs', (v) => v === '' ? '—' : srs(+v), 1, 1]]);
-    $('shares-empty').hidden = sh.length > 0; $('shares-t').hidden = sh.length === 0;
-  } catch (e) { $('shares-empty').hidden = false; }
   try {
     const [re, rt] = await Promise.all(['replay_equity.csv', 'replay_trades.csv'].map(load));
     const end = re.length ? +re[re.length - 1].equity_rs : START, w = rt.filter((t) => +t.pnl_rs > 0).length;

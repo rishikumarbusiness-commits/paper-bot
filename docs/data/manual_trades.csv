@@ -1,4 +1,0 @@
-symbol,type,trigger,stop,target,qty,placed,status,fill_day,fill,exit_day,exit,reason,last,pnl_rs
-SHRIPISTON,BUY STOP,4739.8,4422.1,5375.2,3,2026-12-18,PENDING,,,,,,,
-PARADEEP,BUY STOP,166.7,154.7,190.7,83,2026-12-18,PENDING,,,,,,,
-POLYMED,BUY STOP,1840.9,1724.1,2074.5,8,2026-12-18,PENDING,,,,,,,
